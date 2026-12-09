@@ -29,6 +29,16 @@
 		reverse_proxy host.docker.internal:8090
 	}
 
+	@expenses host expenses.hilberer.dev
+	handle @expenses {
+		reverse_proxy host.docker.internal:8020
+	}
+
+	@auth host auth.hilberer.dev
+	handle @auth {
+		reverse_proxy host.docker.internal:9100
+	}
+
 	@portainer host portainer.hilberer.dev
 	handle @portainer {
 		reverse_proxy https://host.docker.internal:9443 {
