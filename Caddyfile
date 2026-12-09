@@ -1,0 +1,44 @@
+{
+	acme_ca {$ACME_CA}
+}
+
+*.hilberer.dev {
+	tls {
+		dns duckdns {$DUCKDNS_TOKEN}
+		dns_challenge_override_domain {$DUCKDNS_DOMAIN}
+		resolvers 1.1.1.1
+	}
+
+	@certprepper host certprepper.hilberer.dev
+	handle @certprepper {
+		reverse_proxy host.docker.internal:5173
+	}
+
+	@certprepper_api host certprepper-api.hilberer.dev
+	handle @certprepper_api {
+		reverse_proxy host.docker.internal:8010
+	}
+
+	@certprepper_mcp host certprepper-mcp.hilberer.dev
+	handle @certprepper_mcp {
+		reverse_proxy host.docker.internal:8001
+	}
+
+	@cronn host cronn.hilberer.dev
+	handle @cronn {
+		reverse_proxy host.docker.internal:8090
+	}
+
+	@portainer host portainer.hilberer.dev
+	handle @portainer {
+		reverse_proxy https://host.docker.internal:9443 {
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
+	}
+
+	handle {
+		abort
+	}
+}

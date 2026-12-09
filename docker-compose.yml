@@ -1,0 +1,22 @@
+services:
+  caddy:
+    build: .
+    image: local-caddy
+    restart: unless-stopped
+    environment:
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:?set it in .env}
+      DUCKDNS_DOMAIN: ${DUCKDNS_DOMAIN:?set it in .env}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - data:/data
+      - config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+
+volumes:
+  data:
+  config:
