@@ -39,15 +39,7 @@
 
 	@expenses host expenses.hilberer.dev
 	handle @expenses {
-		route {
-			reverse_proxy /outpost.goauthentik.io/* host.docker.internal:9100
-			forward_auth host.docker.internal:9100 {
-				uri /outpost.goauthentik.io/auth/caddy
-				copy_headers X-Authentik-Username X-Authentik-Groups X-Authentik-Entitlements X-Authentik-Email X-Authentik-Name X-Authentik-Uid X-Authentik-Jwt X-Authentik-Meta-Jwks X-Authentik-Meta-Outpost X-Authentik-Meta-Provider X-Authentik-Meta-App X-Authentik-Meta-Version
-				trusted_proxies private_ranges
-			}
-			reverse_proxy host.docker.internal:8020
-		}
+		reverse_proxy host.docker.internal:8020
 	}
 
 	@auth host auth.hilberer.dev
