@@ -1,20 +1,32 @@
 # local-caddy
 
-Homelab setup of [Caddy](https://caddyserver.com/): the reverse proxy for `*.hilberer.dev`, with one wildcard certificate from Let's Encrypt. This repository only holds the configuration; the image is the upstream `caddy` image built with the [DuckDNS DNS plugin](https://github.com/caddy-dns/duckdns).
+Reverse proxy for a single-host homelab, based on [Caddy](https://caddyserver.com/). It terminates HTTPS for every service under one domain with a single wildcard certificate from Let's Encrypt, and protects selected services with forward authentication against the SSO provider (`local-authentik`).
 
-## Files
+## How it works
 
-| File | Purpose |
+- **One site, one certificate.** The `Caddyfile` has a single wildcard site (`*.hilberer.dev`). A `handle` block per service matches the host name and proxies to the service's port on the host. Unknown names are dropped.
+- **No public exposure needed.** Certificates are issued with the ACME DNS-01 challenge, so no inbound port has to be reachable from the internet. The names resolve to the host only on the local network (see `local-coredns`).
+- **DNS-01 without a DNS API.** The domain's DNS provider has no API, so `_acme-challenge.<domain>` is a CNAME to a DuckDNS name. Caddy writes the challenge TXT record there (`dns_challenge_override_domain`) through the [`caddy-dns/duckdns`](https://github.com/caddy-dns/duckdns) module, which the `Dockerfile` compiles in with `xcaddy`. The certificate renews itself.
+- **Forward authentication.** For services without their own sign-in, a `forward_auth` directive asks the authentik embedded outpost whether the request is authenticated and copies the identity headers to the upstream. The outpost path (`/outpost.goauthentik.io/*`) is proxied to authentik as well.
+- Services that sign in with OIDC themselves are proxied plainly.
+
+## Layout
+
+| Path | Purpose |
 |------|---------|
-| `Dockerfile` | Builds Caddy with `caddy-dns/duckdns` (xcaddy; takes a few minutes on the Pi) |
-| `Caddyfile` | One site `*.hilberer.dev` with a TLS block (DNS-01) and one `handle` per service |
+| `Caddyfile` | Wildcard site, TLS block (DNS-01) and one `handle` per service |
+| `Dockerfile` | Builds Caddy with the DuckDNS module (a few minutes on a Raspberry Pi) |
 | `docker-compose.yml` | The `caddy` service on host ports 80 and 443; certificates live in the volume `data` |
 | `.env.example` | `DUCKDNS_TOKEN`, `DUCKDNS_DOMAIN`, optional `ACME_CA`; copy to `.env` (git-ignored) |
+| `.github/workflows/deploy.yml` | Builds and deploys on push to `main` via a self-hosted runner, then reloads the config |
 
-## How the certificate works
+## Configuration
 
-- DNS-01 proves control of the zone with a TXT record at `_acme-challenge.hilberer.dev`. The zone itself is at Strato, which has no API, so that name is a CNAME to a DuckDNS name (`DUCKDNS_DOMAIN`). Caddy writes the TXT record there with the DuckDNS token (`dns_challenge_override_domain`).
-- The certificate covers `*.hilberer.dev` and renews itself.
+| Variable | Meaning |
+|----------|---------|
+| `DUCKDNS_TOKEN` | Token for writing the challenge record |
+| `DUCKDNS_DOMAIN` | DuckDNS name that `_acme-challenge.<domain>` points to |
+| `ACME_CA` | ACME directory; defaults to Let's Encrypt production, use the staging URL for first tests |
 
 ## Run
 
@@ -23,10 +35,15 @@ cp .env.example .env     # fill in the values
 docker compose up -d --build
 ```
 
-Services are reached by name on port 443, for example `https://cronn.hilberer.dev`. CoreDNS (`local-coredns`) resolves the names to the Pi; the proxy forwards them to the service ports on the host.
+Add a service by adding a `handle` block to the `Caddyfile`, then validate and reload:
 
-## Notes
+```bash
+docker compose run --rm caddy caddy validate --config /etc/caddy/Caddyfile
+docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+```
 
-- Every service is one `handle` block in the `Caddyfile`; unknown names are dropped.
-- Use `ACME_CA` with the staging URL until the first certificate works.
-- Check the file: `docker compose run --rm caddy caddy validate --config /etc/caddy/Caddyfile`.
+## Operations
+
+- The `Caddyfile` is bind-mounted as a single file. An editor or `sed -i` that replaces the file leaves the container with the old inode; recreate the container with `docker compose up -d --force-recreate` in that case.
+- The proxy reaches services through `host.docker.internal` (mapped to the host gateway), so services only need a published port on the host.
+- Certificates and ACME state are in the volume `data`; keep it across rebuilds to avoid rate limits.
