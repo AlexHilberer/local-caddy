@@ -42,6 +42,11 @@
 		reverse_proxy host.docker.internal:8020
 	}
 
+	@skillatlas host skillatlas.hilberer.dev
+	handle @skillatlas {
+		reverse_proxy host.docker.internal:8030
+	}
+
 	@auth host auth.hilberer.dev
 	handle @auth {
 		reverse_proxy host.docker.internal:9100
