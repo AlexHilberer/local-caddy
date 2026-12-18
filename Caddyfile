@@ -47,6 +47,16 @@
 		reverse_proxy host.docker.internal:8030
 	}
 
+	@litellm host litellm.hilberer.dev
+	handle @litellm {
+		reverse_proxy host.docker.internal:8040
+	}
+
+	@jellyfin host jellyfin.hilberer.dev
+	handle @jellyfin {
+		reverse_proxy host.docker.internal:8096
+	}
+
 	@auth host auth.hilberer.dev
 	handle @auth {
 		reverse_proxy host.docker.internal:9100
