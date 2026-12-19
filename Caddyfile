@@ -57,6 +57,11 @@
 		reverse_proxy host.docker.internal:8096
 	}
 
+	@quantum host quantum.hilberer.dev
+	handle @quantum {
+		reverse_proxy host.docker.internal:8100
+	}
+
 	@auth host auth.hilberer.dev
 	handle @auth {
 		reverse_proxy host.docker.internal:9100
