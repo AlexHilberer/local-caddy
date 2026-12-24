@@ -80,6 +80,11 @@
 		reverse_proxy host.docker.internal:8110
 	}
 
+	@wud host wud.hilberer.dev
+	handle @wud {
+		reverse_proxy host.docker.internal:8120
+	}
+
 	@auth host auth.hilberer.dev
 	handle @auth {
 		reverse_proxy host.docker.internal:9100
