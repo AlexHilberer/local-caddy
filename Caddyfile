@@ -75,6 +75,11 @@
 		}
 	}
 
+	@grafana host grafana.hilberer.dev
+	handle @grafana {
+		reverse_proxy host.docker.internal:8110
+	}
+
 	@auth host auth.hilberer.dev
 	handle @auth {
 		reverse_proxy host.docker.internal:9100
