@@ -16,7 +16,7 @@ Reverse proxy for a single-host homelab, based on [Caddy](https://caddyserver.co
 |------|---------|
 | `Caddyfile` | Wildcard site, TLS block (DNS-01) and one `handle` per service |
 | `Dockerfile` | Builds Caddy with the DuckDNS module (a few minutes on a Raspberry Pi) |
-| `docker-compose.yml` | The `caddy` service on host ports 80 and 443; certificates live in the volume `data` |
+| `docker-compose.yml` | The `caddy` service on host ports 80 and 443 and metrics on `172.17.0.1:9180`; certificates live in the volume `data` |
 | `.env.example` | `DUCKDNS_TOKEN`, `DUCKDNS_DOMAIN`, optional `ACME_CA`; copy to `.env` (git-ignored) |
 | `.github/workflows/deploy.yml` | Builds and deploys on push to `main` via a self-hosted runner, then reloads the config |
 
@@ -45,5 +45,6 @@ docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
 ## Operations
 
 - The `Caddyfile` is bind-mounted as a single file. An editor or `sed -i` that replaces the file leaves the container with the old inode; recreate the container with `docker compose up -d --force-recreate` in that case.
+- Prometheus metrics (requests, status codes, latency per host) are served on `172.17.0.1:9180/metrics`, reachable from containers but not from the network.
 - The proxy reaches services through `host.docker.internal` (mapped to the host gateway), so services only need a published port on the host.
 - Certificates and ACME state are in the volume `data`; keep it across rebuilds to avoid rate limits.
