@@ -1,5 +1,13 @@
 {
 	acme_ca {$ACME_CA}
+	servers {
+		metrics
+	}
+}
+
+# Prometheus scrapes this port; compose publishes it on the Docker bridge only.
+http://:9180 {
+	metrics
 }
 
 *.hilberer.dev {
