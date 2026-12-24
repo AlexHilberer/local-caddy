@@ -1,6 +1,8 @@
 {
 	acme_ca {$ACME_CA}
-	metrics
+	metrics {
+		per_host
+	}
 }
 
 # Prometheus scrapes this port; compose publishes it on the Docker bridge only.
